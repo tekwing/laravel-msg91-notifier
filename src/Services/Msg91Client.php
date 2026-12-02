@@ -27,37 +27,57 @@ class Msg91Client
         ])->baseUrl($this->baseUrl);
     }
 
-    public function sendSms(string $mobile, string $flowId, array $variables = [], array $settings = []): array
+    public function sendSms(string|array $mobiles, string $flowId, array $variables = [], array $settings = []): array
     {
+        $numbers = is_array($mobiles)
+            ? array_values(array_filter($mobiles, fn ($num) => filled($num)))
+            : [trim((string) $mobiles)];
+
+        $recipients = array_map(
+            fn ($mobile) => array_merge(['mobiles' => (string) $mobile], $variables),
+            $numbers
+        );
+
         $payload = [
-            'template_id' => $flowId,
-            'short_url' => '0',
-            'recipients' => [
-                array_merge(['mobiles' => $mobile], $variables),
-            ],
+            'flow_id'    => $flowId,
+            'recipients' => $recipients,
         ];
 
         if (! empty($settings['sender_id'])) {
             $payload['sender'] = $settings['sender_id'];
         }
 
-        return $this->client()->post('/flow/', $payload)->json() ?? [];
+        $response = $this->client()->post('https://control.msg91.com/api/v5/flow/', $payload);
+
+        return $response->json() ?? [
+            'http_status' => $response->status(),
+            'raw_body'    => $response->body(),
+        ];
     }
 
-    public function sendWhatsApp(string $mobile, string $templateName, array $components = [], array $settings = []): array
-    {
+    /**
+     * @param  string|array<int, array{to: array<int, string>, components: array<string, mixed>}>  $recipients
+     */
+    public function sendWhatsApp(
+        string|array $recipients,
+        string $templateName,
+        array $components = [],
+        array $settings = []
+    ): array {
+        $toAndComponents = is_array($recipients)
+            ? $recipients
+            : [[
+                'to' => [$recipients],
+                'components' => $components,
+            ]];
+
         $template = [
             'name' => $templateName,
             'language' => [
                 'code' => $settings['language_code'] ?? 'en',
                 'policy' => 'deterministic',
             ],
-            'to_and_components' => [
-                [
-                    'to' => [$mobile],
-                    'components' => $components,
-                ],
-            ],
+            'to_and_components' => $toAndComponents,
         ];
 
         if (! empty($settings['namespace'])) {

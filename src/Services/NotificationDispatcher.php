@@ -46,7 +46,7 @@ class NotificationDispatcher
 
                     'whatsapp' => ! empty($recipient['phone'])
                         ? $this->client->sendWhatsApp(
-                            (string) $recipient['phone'],
+                            is_array($recipient['phone']) ? array_values($recipient['phone']) : (string) $recipient['phone'],
                             $template->msg91_template_id,
                             $this->formatWhatsAppComponents($mappedVars),
                             $settings
