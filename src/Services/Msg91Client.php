@@ -18,7 +18,9 @@ class Msg91Client
 
     protected function client(): PendingRequest
     {
-        return Http::withHeaders([
+        return Http::withOptions([
+            'verify' => (bool) config('msg91-notifier.verify_ssl', true),
+        ])->withHeaders([
             'authkey' => $this->authKey,
             'Content-Type' => 'application/json',
             'Accept' => 'application/json',
