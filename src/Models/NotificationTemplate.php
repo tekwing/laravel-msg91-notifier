@@ -1,6 +1,6 @@
 <?php
 
-namespace YourVendor\Msg91Notifier\Models;
+namespace Tekwing\Msg91Notifier\Models;
 
 use Illuminate\Database\Eloquent\Model;
 

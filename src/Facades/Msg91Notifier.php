@@ -1,6 +1,6 @@
 <?php
 
-namespace YourVendor\Msg91Notifier\Facades;
+namespace Tekwing\Msg91Notifier\Facades;
 
 use Illuminate\Support\Facades\Facade;
 

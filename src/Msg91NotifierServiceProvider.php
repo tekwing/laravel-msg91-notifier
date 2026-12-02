@@ -1,10 +1,10 @@
 <?php
 
-namespace YourVendor\Msg91Notifier;
+namespace Tekwing\Msg91Notifier;
 
 use Illuminate\Support\ServiceProvider;
-use YourVendor\Msg91Notifier\Services\Msg91Client;
-use YourVendor\Msg91Notifier\Services\NotificationDispatcher;
+use Tekwing\Msg91Notifier\Services\Msg91Client;
+use Tekwing\Msg91Notifier\Services\NotificationDispatcher;
 
 class Msg91NotifierServiceProvider extends ServiceProvider
 {
