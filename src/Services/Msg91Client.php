@@ -46,28 +46,40 @@ class Msg91Client
 
     public function sendWhatsApp(string $mobile, string $templateName, array $components = [], array $settings = []): array
     {
-        $payload = [
-            'integrated_number' => $settings['integrated_number'] ?? '',
-            'content_type' => 'template',
-            'payload' => [
-                'type' => 'template',
-                'template' => [
-                    'name' => $templateName,
-                    'language' => [
-                        'code' => $settings['language_code'] ?? 'en',
-                        'policy' => 'deterministic',
-                    ],
-                    'to_and_components' => [
-                        [
-                            'to' => [$mobile],
-                            'components' => $components,
-                        ],
-                    ],
+        $template = [
+            'name' => $templateName,
+            'language' => [
+                'code' => $settings['language_code'] ?? 'en',
+                'policy' => 'deterministic',
+            ],
+            'to_and_components' => [
+                [
+                    'to' => [$mobile],
+                    'components' => $components,
                 ],
             ],
         ];
 
-        return $this->client()->post('/whatsapp/whatsapp-outbound-message/bulk', $payload)->json() ?? [];
+        if (! empty($settings['namespace'])) {
+            $template['namespace'] = $settings['namespace'];
+        }
+
+        $payload = [
+            'integrated_number' => $settings['integrated_number'] ?? '',
+            'content_type' => 'template',
+            'payload' => [
+                'messaging_product' => 'whatsapp',
+                'type' => 'template',
+                'template' => $template,
+            ],
+        ];
+
+        $response = $this->client()->post('https://api.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/bulk/', $payload);
+
+        return $response->json() ?? [
+            'http_status' => $response->status(),
+            'raw_body'    => $response->body(),
+        ];
     }
 
     public function sendEmail(string $toEmail, string $toName, string $templateId, array $variables = [], array $settings = []): array
