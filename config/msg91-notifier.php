@@ -3,7 +3,10 @@
 return [
     'auth_key' => env('MSG91_AUTH_KEY', ''),
     'base_url' => env('MSG91_BASE_URL', 'https://control.msg91.com/api/v5'),
+    'whatsapp_base_url' => env('MSG91_WHATSAPP_BASE_URL', 'https://api.msg91.com/api/v5'),
     'verify_ssl' => env('MSG91_VERIFY_SSL', true),
+    'timeout' => env('MSG91_TIMEOUT', 10),
+    'connect_timeout' => env('MSG91_CONNECT_TIMEOUT', 5),
 
     'events' => [
         'user_registered' => 'User Registration',

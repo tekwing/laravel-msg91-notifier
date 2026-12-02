@@ -13,9 +13,12 @@ class Msg91NotifierServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__ . '/../config/msg91-notifier.php', 'msg91-notifier');
 
         $this->app->singleton(Msg91Client::class, fn () => new Msg91Client());
-        $this->app->singleton('msg91-notifier', function ($app) {
+
+        $this->app->singleton(NotificationDispatcher::class, function ($app) {
             return new NotificationDispatcher($app->make(Msg91Client::class));
         });
+
+        $this->app->alias(NotificationDispatcher::class, 'msg91-notifier');
     }
 
     public function boot(): void
@@ -26,10 +29,6 @@ class Msg91NotifierServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__ . '/../config/msg91-notifier.php' => config_path('msg91-notifier.php'),
             ], 'msg91-config');
-
-            $this->publishes([
-                __DIR__ . '/../database/migrations/' => database_path('migrations'),
-            ], 'msg91-migrations');
         }
     }
 }

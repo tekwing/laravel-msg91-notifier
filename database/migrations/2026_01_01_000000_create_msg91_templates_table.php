@@ -17,7 +17,7 @@ return new class extends Migration {
             $table->timestamps();
         });
 
-        DB::table('msg91_channels')->insert([
+        DB::table('msg91_channels')->insertOrIgnore([
             [
                 'channel' => 'sms',
                 'label' => 'MSG91 SMS',
@@ -29,7 +29,11 @@ return new class extends Migration {
             [
                 'channel' => 'whatsapp',
                 'label' => 'MSG91 WhatsApp',
-                'settings' => json_encode(['integrated_number' => '', 'language_code' => 'en']),
+                'settings' => json_encode([
+                    'integrated_number' => '',
+                    'language_code' => 'en',
+                    'namespace' => '',
+                ]),
                 'is_enabled' => false,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -37,7 +41,11 @@ return new class extends Migration {
             [
                 'channel' => 'email',
                 'label' => 'MSG91 Email',
-                'settings' => json_encode(['from_email' => '', 'from_name' => '', 'domain' => '']),
+                'settings' => json_encode([
+                    'from_email' => '',
+                    'from_name' => '',
+                    'domain' => '',
+                ]),
                 'is_enabled' => false,
                 'created_at' => now(),
                 'updated_at' => now(),
