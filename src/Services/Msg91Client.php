@@ -25,7 +25,7 @@ class Msg91Client
         ])->baseUrl($this->baseUrl);
     }
 
-    public function sendSms(string $mobile, string $flowId, array $variables = []): array
+    public function sendSms(string $mobile, string $flowId, array $variables = [], array $settings = []): array
     {
         $payload = [
             'template_id' => $flowId,
@@ -35,20 +35,24 @@ class Msg91Client
             ],
         ];
 
+        if (! empty($settings['sender_id'])) {
+            $payload['sender'] = $settings['sender_id'];
+        }
+
         return $this->client()->post('/flow/', $payload)->json() ?? [];
     }
 
-    public function sendWhatsApp(string $mobile, string $templateName, array $components = [], ?string $languageCode = null): array
+    public function sendWhatsApp(string $mobile, string $templateName, array $components = [], array $settings = []): array
     {
         $payload = [
-            'integrated_number' => config('msg91-notifier.defaults.whatsapp_integrated_number'),
+            'integrated_number' => $settings['integrated_number'] ?? '',
             'content_type' => 'template',
             'payload' => [
                 'type' => 'template',
                 'template' => [
                     'name' => $templateName,
                     'language' => [
-                        'code' => $languageCode ?: config('msg91-notifier.defaults.whatsapp_language_code', 'en'),
+                        'code' => $settings['language_code'] ?? 'en',
                         'policy' => 'deterministic',
                     ],
                     'to_and_components' => [
@@ -64,7 +68,7 @@ class Msg91Client
         return $this->client()->post('/whatsapp/whatsapp-outbound-message/bulk', $payload)->json() ?? [];
     }
 
-    public function sendEmail(string $toEmail, string $toName, string $templateId, array $variables = [], ?string $subject = null): array
+    public function sendEmail(string $toEmail, string $toName, string $templateId, array $variables = [], array $settings = []): array
     {
         $recipient = [
             'to' => [
@@ -79,15 +83,14 @@ class Msg91Client
         $payload = [
             'recipients' => [$recipient],
             'from' => [
-                'email' => config('msg91-notifier.defaults.email_from'),
-                'name' => config('msg91-notifier.defaults.email_from_name'),
+                'email' => $settings['from_email'] ?? '',
+                'name' => $settings['from_name'] ?? '',
             ],
             'template_id' => $templateId,
         ];
 
-        $domain = (string) config('msg91-notifier.defaults.email_domain', '');
-        if ($domain !== '') {
-            $payload['domain'] = $domain;
+        if (! empty($settings['domain'])) {
+            $payload['domain'] = $settings['domain'];
         }
 
         return $this->client()->post('/email/send', $payload)->json() ?? [];
