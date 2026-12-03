@@ -3,8 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use Tekwing\Msg91Notifier\Http\Controllers\Msg91SettingsController;
 
-Route::prefix(config('msg91-notifier.ui.prefix', 'admin/msg91'))
-    ->middleware(config('msg91-notifier.ui.middleware', ['web']))
+Route::prefix(config('msg91-notifier.ui.test_prefix', 'msg91-notifier/test'))
+    ->middleware('web')
     ->name('admin.msg91.')
     ->group(function () {
         Route::get('/', [Msg91SettingsController::class, 'index'])->name('index');

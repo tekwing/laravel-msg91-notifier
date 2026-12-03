@@ -27,11 +27,7 @@ class Msg91NotifierServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
         $this->loadViewsFrom(__DIR__ . '/../resources/views', 'msg91-notifier');
 
-        $customRoutesPath = base_path('routes/msg.web.php');
-
-        if (file_exists($customRoutesPath)) {
-            $this->loadRoutesFrom($customRoutesPath);
-        } elseif (config('msg91-notifier.ui.enabled', true)) {
+        if (! file_exists(base_path('routes/msg.web.php')) && config('msg91-notifier.ui.enabled', true)) {
             $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
         }
 

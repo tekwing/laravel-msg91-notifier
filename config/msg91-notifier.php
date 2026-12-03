@@ -14,9 +14,9 @@ return [
     'connect_timeout' => (int) env('MSG91_CONNECT_TIMEOUT', 5),
 
     'ui' => [
-        'enabled'    => env('MSG91_UI_ENABLED', true),
-        'prefix'     => env('MSG91_UI_PREFIX', 'admin/msg91'),
-        'middleware' => ['web'],
+        'enabled'     => env('MSG91_UI_ENABLED', true),
+        'test_prefix' => env('MSG91_TEST_PREFIX', 'msg91-notifier/test'),
+        'prefix'      => env('MSG91_UI_PREFIX', 'admin/msg91'),
     ],
 
     'events' => [

@@ -4,7 +4,6 @@ use App\Http\Controllers\Msg\Msg91SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix(config('msg91-notifier.ui.prefix', 'admin/msg91'))
-    ->middleware(config('msg91-notifier.ui.middleware', ['web']))
     ->name('admin.msg91.')
     ->group(function () {
         Route::get('/', [Msg91SettingsController::class, 'index'])->name('index');
