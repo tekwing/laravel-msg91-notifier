@@ -6,10 +6,10 @@ Dynamic **SMS**, **WhatsApp**, and **Email** notifications via [MSG91](https://m
 
 ## Key Features
 
-- **Multi-Channel Dispatch:** Send notifications across **SMS**, **WhatsApp**, and **Email** from a single event trigger.
+- **Channel-Specific & Multi-Channel Triggers:** Fire individual channels with `triggerSms()`, `triggerWhatsApp()`, and `triggerEmail()`, or broadcast across all active channels at once with `trigger()`.
 - **Database-Driven Templates & Toggles:** Enable or disable entire channels or individual event templates at runtime without redeploying code.
-- **Dynamic Variable Mapping:** Map MSG91 template placeholders (e.g., `var1`, `customer_name`, `otp`) to keys in your application's data array.
-- **Collision-Free Test Preview:** Test and configure channels immediately after installation at `/msg91-notifier/test` without conflicting with existing `/admin/*` routes.
+- **Dynamic & Dot-Notation Variable Mapping:** Map MSG91 template placeholders (e.g., `var1`, `customer_name`, `otp`) to flat or nested keys (e.g., `order.id`) in your payload array.
+- **Collision-Free Test Preview:** Configure channels and send live test messages immediately after installation at `/msg91-notifier/test` without conflicting with existing `/admin/*` routes.
 - **Isolated UI Scaffolding:** Run `php artisan msg91:install-ui` whenever you are ready to copy the controller, Blade view, and route file into dedicated `Msg` / `msg` folders under your own middleware control.
 
 ---
@@ -134,12 +134,67 @@ Your dashboard is now live at `/admin/msg91` (or whatever `MSG91_UI_PREFIX` you 
 
 ## Step 7: Trigger Notifications in Your Code
 
-Use the `Msg91Notifier` facade anywhere in your controllers, jobs, or event listeners. It automatically checks which channels are enabled for the given `event_key`, maps your payload variables, and dispatches the enabled templates:
+Use the `Msg91Notifier` facade anywhere in your controllers, jobs, or event listeners.
+
+### 1. Channel-Specific Triggers (`triggerSms`, `triggerWhatsApp`, `triggerEmail`)
+
+Use dedicated channel methods when an action should only go through one specific channel:
+
+#### Send SMS Only
+```php
+use Tekwing\Msg91Notifier\Facades\Msg91Notifier;
+
+// Accepts a single mobile number string or an array of mobile numbers
+Msg91Notifier::triggerSms(
+    eventKey: 'otp_verification',
+    mobiles: '919876543210',
+    data: [
+        'otp' => '482910',
+    ]
+);
+```
+
+#### Send WhatsApp Only
+```php
+use Tekwing\Msg91Notifier\Facades\Msg91Notifier;
+
+// Accepts a single recipient string or an array of recipients
+Msg91Notifier::triggerWhatsApp(
+    eventKey: 'order_shipped',
+    recipients: '919876543210',
+    data: [
+        'customer_name' => 'Arun Kumar',
+        'tracking_id'   => 'AWB-99812',
+    ]
+);
+```
+
+#### Send Email Only
+```php
+use Tekwing\Msg91Notifier\Facades\Msg91Notifier;
+
+Msg91Notifier::triggerEmail(
+    eventKey: 'order_placed',
+    toEmail: 'customer@example.com',
+    toName: 'Arun Kumar',
+    data: [
+        'customer_name' => 'Arun Kumar',
+        'order' => [
+            'id'     => 'ORD-1042',
+            'amount' => '1,499.00',
+        ],
+    ]
+);
+```
+
+### 2. Multi-Channel Event Trigger (`trigger`)
+
+Use `trigger()` to automatically fire **all active channels** (SMS, WhatsApp, and/or Email) enabled for that `eventKey` in the admin UI:
 
 ```php
 use Tekwing\Msg91Notifier\Facades\Msg91Notifier;
 
-Msg91Notifier::send(
+$results = Msg91Notifier::trigger(
     eventKey: 'order_placed',
     recipient: [
         'phone' => '919876543210',
@@ -154,13 +209,11 @@ Msg91Notifier::send(
 );
 ```
 
-### How Variable Mapping Works
+### How Variable Mapping & Responses Work
 
-If your MSG91 template expects `{{var1}}` and `{{var2}}`, and your admin UI maps:
-- `var1` $\rightarrow$ `customer_name`
-- `var2` $\rightarrow$ `order_id`
-
-`Msg91Notifier` automatically resolves those keys from your `data` array before calling the MSG91 API.
+- **Variable Mapping:** If your MSG91 template expects `{{var1}}` and `{{var2}}`, and the UI maps `var1` $\rightarrow$ `customer_name` and `var2` $\rightarrow$ `order.id`, `Msg91Notifier` automatically resolves flat and dot-notation keys from `$data` before calling the MSG91 API.
+- **WhatsApp Components:** Plain string values are automatically formatted as WhatsApp text components (`['type' => 'text', 'value' => '...']`), while structured component arrays (such as media headers or buttons containing `'type'`) are passed through untouched.
+- **Safe Skipping:** If a channel is disabled, missing credentials, or has no active template for the given `eventKey`, the method returns `['status' => 'skipped', 'reason' => '...']` without throwing an exception.
 
 ---
 
