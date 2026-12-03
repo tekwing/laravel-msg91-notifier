@@ -15,44 +15,68 @@ class NotificationDispatcher
         return $this->client;
     }
 
+    public function triggerSms(string $eventKey, string|array $mobiles, array $data = []): array
+    {
+        return $this->dispatchForChannel(
+            channel: 'sms',
+            eventKey: $eventKey,
+            recipient: ['phone' => $mobiles],
+            data: $data
+        );
+    }
+
+    public function triggerWhatsApp(string $eventKey, string|array $recipients, array $data = []): array
+    {
+        return $this->dispatchForChannel(
+            channel: 'whatsapp',
+            eventKey: $eventKey,
+            recipient: ['phone' => $recipients],
+            data: $data
+        );
+    }
+
+    public function triggerEmail(string $eventKey, string $toEmail, string $toName = '', array $data = []): array
+    {
+        return $this->dispatchForChannel(
+            channel: 'email',
+            eventKey: $eventKey,
+            recipient: [
+                'email' => $toEmail,
+                'name' => $toName,
+            ],
+            data: $data
+        );
+    }
+
+    /**
+     * Optional multi-channel helper: fires all active channels configured for an event.
+     */
     public function trigger(string $eventKey, array $recipient, array $data = []): array
     {
         $enabledChannels = Msg91Channel::enabled()
-            ->get()
-            ->keyBy('channel');
+            ->pluck('channel')
+            ->all();
 
-        if ($enabledChannels->isEmpty()) {
+        if (empty($enabledChannels)) {
             return ['status' => 'skipped', 'reason' => 'All MSG91 channels are disabled.'];
-        }
-
-        $templates = NotificationTemplate::enabled()
-            ->where('event_key', $eventKey)
-            ->whereIn('channel', $enabledChannels->keys())
-            ->get();
-
-        if ($templates->isEmpty()) {
-            return ['status' => 'skipped', 'reason' => 'No active templates configured for this event.'];
         }
 
         $results = [];
 
-        foreach ($templates as $template) {
-            /** @var Msg91Channel $channelConfig */
-            $channelConfig = $enabledChannels->get($template->channel);
+        if (in_array('sms', $enabledChannels, true)) {
+            $results['sms'] = $this->triggerSms($eventKey, $recipient['phone'] ?? '', $data);
+        }
 
-            if (! $channelConfig->isReady()) {
-                $results[$template->channel] = [
-                    'status' => 'skipped',
-                    'reason' => "Channel [{$template->channel}] is enabled but missing required credentials.",
-                ];
-                continue;
-            }
+        if (in_array('whatsapp', $enabledChannels, true)) {
+            $results['whatsapp'] = $this->triggerWhatsApp($eventKey, $recipient['phone'] ?? '', $data);
+        }
 
-            $results[$template->channel] = $this->dispatchTemplate(
-                $template,
-                $recipient,
-                $data,
-                $channelConfig->settings ?? []
+        if (in_array('email', $enabledChannels, true)) {
+            $results['email'] = $this->triggerEmail(
+                $eventKey,
+                (string) ($recipient['email'] ?? ''),
+                (string) ($recipient['name'] ?? ''),
+                $data
             );
         }
 
@@ -69,6 +93,43 @@ class NotificationDispatcher
         $settings = array_merge($channelSettings, $overrideSettings);
 
         return $this->dispatchTemplate($template, $recipient, $sampleData, $settings);
+    }
+
+    protected function dispatchForChannel(
+        string $channel,
+        string $eventKey,
+        array $recipient,
+        array $data
+    ): array {
+        $channelConfig = Msg91Channel::where('channel', $channel)->first();
+
+        if (! $channelConfig || ! $channelConfig->is_enabled) {
+            return [
+                'status' => 'skipped',
+                'reason' => "Channel [{$channel}] is disabled.",
+            ];
+        }
+
+        if (! $channelConfig->isReady()) {
+            return [
+                'status' => 'skipped',
+                'reason' => "Channel [{$channel}] is enabled but missing required credentials.",
+            ];
+        }
+
+        $template = NotificationTemplate::enabled()
+            ->where('event_key', $eventKey)
+            ->where('channel', $channel)
+            ->first();
+
+        if (! $template) {
+            return [
+                'status' => 'skipped',
+                'reason' => "No active [{$channel}] template configured for event [{$eventKey}].",
+            ];
+        }
+
+        return $this->dispatchTemplate($template, $recipient, $data, $channelConfig->settings ?? []);
     }
 
     protected function dispatchTemplate(
