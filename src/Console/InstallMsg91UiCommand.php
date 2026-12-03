@@ -43,11 +43,6 @@ class InstallMsg91UiCommand extends Command
         $this->line('  - app/Http/Controllers/Msg/Msg91SettingsController.php');
         $this->line('  - resources/views/msg/index.blade.php');
         $this->line('  - routes/msg.web.php');
-        $this->newLine();
-        $this->comment('Include routes/msg.web.php inside your preferred middleware group in routes/web.php:');
-        $this->line("  Route::middleware(['web', 'auth'])->group(function () {");
-        $this->line("      require __DIR__.'/msg.web.php';");
-        $this->line('  });');
 
         return self::SUCCESS;
     }
