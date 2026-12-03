@@ -3,6 +3,7 @@
 namespace Tekwing\Msg91Notifier;
 
 use Illuminate\Support\ServiceProvider;
+use Tekwing\Msg91Notifier\Console\InstallMsg91UiCommand;
 use Tekwing\Msg91Notifier\Services\Msg91Client;
 use Tekwing\Msg91Notifier\Services\NotificationDispatcher;
 
@@ -26,18 +27,22 @@ class Msg91NotifierServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
         $this->loadViewsFrom(__DIR__ . '/../resources/views', 'msg91-notifier');
 
-        if (config('msg91-notifier.ui.enabled', true)) {
+        $customRoutesPath = base_path('routes/msg.web.php');
+
+        if (file_exists($customRoutesPath)) {
+            $this->loadRoutesFrom($customRoutesPath);
+        } elseif (config('msg91-notifier.ui.enabled', true)) {
             $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
         }
 
         if ($this->app->runningInConsole()) {
+            $this->commands([
+                InstallMsg91UiCommand::class,
+            ]);
+
             $this->publishes([
                 __DIR__ . '/../config/msg91-notifier.php' => config_path('msg91-notifier.php'),
             ], 'msg91-config');
-
-            $this->publishes([
-                __DIR__ . '/../resources/views' => resource_path('views/vendor/msg91-notifier'),
-            ], 'msg91-views');
         }
     }
 }
