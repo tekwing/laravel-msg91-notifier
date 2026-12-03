@@ -62,7 +62,7 @@ class Msg91Client
             $payload['sender'] = $settings['sender_id'];
         }
 
-        $response = $this->client()->post('/flow', $payload);
+        $response = $this->client()->post('/flow/', $payload);
 
         return $this->formatResponse($response);
     }
@@ -105,7 +105,7 @@ class Msg91Client
             ],
         ];
 
-        $response = $this->client($this->whatsappBaseUrl)->post('/whatsapp/whatsapp-outbound-message/bulk', $payload);
+        $response = $this->client($this->whatsappBaseUrl)->post('/whatsapp/whatsapp-outbound-message/bulk/', $payload);
 
         return $this->formatResponse($response);
     }
@@ -133,10 +133,6 @@ class Msg91Client
 
         if (! empty($settings['domain'])) {
             $payload['domain'] = $settings['domain'];
-        }
-
-        if (! empty($settings['subject'])) {
-            $payload['subject'] = $settings['subject'];
         }
 
         $response = $this->client()->post('/email/send', $payload);
