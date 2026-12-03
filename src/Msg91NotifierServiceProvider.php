@@ -24,11 +24,20 @@ class Msg91NotifierServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
+        $this->loadViewsFrom(__DIR__ . '/../resources/views', 'msg91-notifier');
+
+        if (config('msg91-notifier.ui.enabled', true)) {
+            $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
+        }
 
         if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__ . '/../config/msg91-notifier.php' => config_path('msg91-notifier.php'),
             ], 'msg91-config');
+
+            $this->publishes([
+                __DIR__ . '/../resources/views' => resource_path('views/vendor/msg91-notifier'),
+            ], 'msg91-views');
         }
     }
 }
